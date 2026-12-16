@@ -2,7 +2,30 @@
 
 All notable changes to the Dakota Go SDK are documented in this file.
 
-## [Unreleased]
+## [0.7.0] - 2026-12-16
+
+### Breaking — the `fednow` rail is now `instant_payment` (ENG-7619)
+
+Since 2026-12-15 the platform API calls this rail instant payments. It refuses
+the old values with a 400 and keeps no alias, so update any code or stored value
+that names them:
+
+- `gen.PaymentCapabilityFednow` → `gen.PaymentCapabilityInstantPayment`
+  (`instant_payment`).
+- `gen.SimulateInboundJSONBodyTypeFednowInbound` →
+  `gen.SimulateInboundJSONBodyTypeInstantPaymentInbound`
+  (`instant_payment_inbound`).
+- The credits pricing field `FednowFeeCents` → `InstantPaymentFeeCents`
+  (`instantPaymentFeeCents`).
+- Problem type `…/errors#fednow-destination-unreachable` →
+  `…/errors#instant-payment-destination-unreachable`, with the title
+  "Instant Payment Destination Unreachable". The status stays 422.
+
+Deposit webhooks carry `instant_payment` in `fiat_rail`. Events sent before
+the change keep `fednow`.
+
+`client/gen/openapi.yaml` takes only these renames from platform
+`openapi.public.yaml`, and `client/gen/client.gen.go` is regenerated from it.
 
 ## [0.6.0] - 2026-11-25
 
