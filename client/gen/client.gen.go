@@ -982,12 +982,12 @@ const (
 
 // Defines values for PaymentCapability.
 const (
-	PaymentCapabilityAch           PaymentCapability = "ach"
-	PaymentCapabilityFednow        PaymentCapability = "fednow"
-	PaymentCapabilityFedwire       PaymentCapability = "fedwire"
-	PaymentCapabilitySepa          PaymentCapability = "sepa"
-	PaymentCapabilitySwift         PaymentCapability = "swift"
-	PaymentCapabilityUsBankAccount PaymentCapability = "us_bank_account"
+	PaymentCapabilityAch            PaymentCapability = "ach"
+	PaymentCapabilityFedwire        PaymentCapability = "fedwire"
+	PaymentCapabilityInstantPayment PaymentCapability = "instant_payment"
+	PaymentCapabilitySepa           PaymentCapability = "sepa"
+	PaymentCapabilitySwift          PaymentCapability = "swift"
+	PaymentCapabilityUsBankAccount  PaymentCapability = "us_bank_account"
 )
 
 // Defines values for PolicyRuleAction.
@@ -1558,13 +1558,13 @@ const (
 	SimulateInboundJSONBodyTypeAchOutboundSettled      SimulateInboundJSONBodyType = "ach_outbound_settled"
 	SimulateInboundJSONBodyTypeAchReversal             SimulateInboundJSONBodyType = "ach_reversal"
 	SimulateInboundJSONBodyTypeCryptoInbound           SimulateInboundJSONBodyType = "crypto_inbound"
-	SimulateInboundJSONBodyTypeFednowInbound           SimulateInboundJSONBodyType = "fednow_inbound"
 	SimulateInboundJSONBodyTypeFedwireInbound          SimulateInboundJSONBodyType = "fedwire_inbound"
 	SimulateInboundJSONBodyTypeFedwireOutboundFailed   SimulateInboundJSONBodyType = "fedwire_outbound_failed"
 	SimulateInboundJSONBodyTypeFedwireOutboundRejected SimulateInboundJSONBodyType = "fedwire_outbound_rejected"
 	SimulateInboundJSONBodyTypeFedwireOutboundReturned SimulateInboundJSONBodyType = "fedwire_outbound_returned"
 	SimulateInboundJSONBodyTypeFedwireOutboundSettled  SimulateInboundJSONBodyType = "fedwire_outbound_settled"
 	SimulateInboundJSONBodyTypeFedwireReversal         SimulateInboundJSONBodyType = "fedwire_reversal"
+	SimulateInboundJSONBodyTypeInstantPaymentInbound   SimulateInboundJSONBodyType = "instant_payment_inbound"
 	SimulateInboundJSONBodyTypeSwiftInbound            SimulateInboundJSONBodyType = "swift_inbound"
 	SimulateInboundJSONBodyTypeSwiftOutboundFailed     SimulateInboundJSONBodyType = "swift_outbound_failed"
 	SimulateInboundJSONBodyTypeSwiftOutboundRejected   SimulateInboundJSONBodyType = "swift_outbound_rejected"
@@ -1771,7 +1771,7 @@ type AcceptedAgreement struct {
 // `rail` on an `onramp` is optional because the account's inbound rails
 // come from `capabilities`. `swift` and `sepa` must appear in
 // `capabilities` and narrow the account to that rail. `ach`, `fedwire`
-// and `fednow` must also appear in `capabilities`, but all resolve to
+// and `instant_payment` must also appear in `capabilities`, but all resolve to
 // `us_bank_account` — the same result as omitting `rail` when the
 // capabilities include a US rail. `us_bank_account` itself is accepted
 // as `rail` regardless of the capabilities list.
@@ -1886,7 +1886,7 @@ type AccountCreateRequest struct {
 	// valid crypto account.
 	PaymentReference *string `json:"payment_reference,omitempty"`
 
-	// Rail Type of payment rail capability supported. For onramp accounts, `us_bank_account` indicates the account accepts ACH, Wire (Fedwire), and FedNow deposits interchangeably. `fednow` is the FedNow instant US-domestic USD rail for payouts and deposits — $500k per-transaction cap on payouts; a payout destination whose bank cannot receive FedNow is rejected at account creation with problem type `https://docs.dakota.xyz/api-reference/errors#fednow-destination-unreachable` — route that destination over `ach` instead. `swift` is the international USD wire rail: gated on the customer's `international_wire` capability, USD only, payouts target `fiat_iban` destinations, and deposit instructions carry the BIC and the beneficiary address. Intermediary banks may deduct fees en route, so the amount received can be lower than the amount sent. `sepa` is not currently offered.
+	// Rail Type of payment rail capability supported. For onramp accounts, `us_bank_account` indicates the account accepts ACH, Wire (Fedwire), and instant payment deposits interchangeably. `instant_payment` is the US-domestic USD rail that settles in seconds, at any hour, for payouts and deposits. A payout is capped at $250,000 by default, and the cap can be raised to at most $500,000. A payout destination whose bank cannot receive instant payments is rejected at account creation with problem type `https://docs.dakota.xyz/api-reference/errors#instant-payment-destination-unreachable` — route that destination over `ach` instead. `swift` is the international USD wire rail: gated on the customer's `international_wire` capability, USD only, payouts target `fiat_iban` destinations, and deposit instructions carry the BIC and the beneficiary address. Intermediary banks may deduct fees en route, so the amount received can be lower than the amount sent. `sepa` is not currently offered.
 	Rail *PaymentCapability `json:"rail,omitempty"`
 
 	// ReturnAddress A unique identifier for a specific account on a specific blockchain. When rendered as a string, it has the syntax: <network-id>://<canonical-address> (e.g., ethereum-mainnet://0x165cd37b4c644c2921454429e7f9358d18a45e14)
@@ -1916,7 +1916,7 @@ type AccountResponse struct {
 	// DestinationAsset Asset received at the destination.
 	DestinationAsset *string `json:"destination_asset,omitempty"`
 
-	// DestinationRail Type of payment rail capability supported. For onramp accounts, `us_bank_account` indicates the account accepts ACH, Wire (Fedwire), and FedNow deposits interchangeably. `fednow` is the FedNow instant US-domestic USD rail for payouts and deposits — $500k per-transaction cap on payouts; a payout destination whose bank cannot receive FedNow is rejected at account creation with problem type `https://docs.dakota.xyz/api-reference/errors#fednow-destination-unreachable` — route that destination over `ach` instead. `swift` is the international USD wire rail: gated on the customer's `international_wire` capability, USD only, payouts target `fiat_iban` destinations, and deposit instructions carry the BIC and the beneficiary address. Intermediary banks may deduct fees en route, so the amount received can be lower than the amount sent. `sepa` is not currently offered.
+	// DestinationRail Type of payment rail capability supported. For onramp accounts, `us_bank_account` indicates the account accepts ACH, Wire (Fedwire), and instant payment deposits interchangeably. `instant_payment` is the US-domestic USD rail that settles in seconds, at any hour, for payouts and deposits. A payout is capped at $250,000 by default, and the cap can be raised to at most $500,000. A payout destination whose bank cannot receive instant payments is rejected at account creation with problem type `https://docs.dakota.xyz/api-reference/errors#instant-payment-destination-unreachable` — route that destination over `ach` instead. `swift` is the international USD wire rail: gated on the customer's `international_wire` capability, USD only, payouts target `fiat_iban` destinations, and deposit instructions carry the BIC and the beneficiary address. Intermediary banks may deduct fees en route, so the amount received can be lower than the amount sent. `sepa` is not currently offered.
 	DestinationRail *PaymentCapability `json:"destination_rail,omitempty"`
 
 	// DeveloperFeeBps Developer fee charged on each deposit to this account, in basis points (1 bp = 0.01%). 0 when the account charges no developer fee.
@@ -1931,7 +1931,7 @@ type AccountResponse struct {
 	// MinimumDeposit Smallest deposit that will be processed, in units of the asset deposited: `developer_fee_fixed` + 0.01. Smaller deposits are not converted. Returned for fixed-fee accounts only.
 	MinimumDeposit *string `json:"minimum_deposit,omitempty"`
 
-	// Rail Type of payment rail capability supported. For onramp accounts, `us_bank_account` indicates the account accepts ACH, Wire (Fedwire), and FedNow deposits interchangeably. `fednow` is the FedNow instant US-domestic USD rail for payouts and deposits — $500k per-transaction cap on payouts; a payout destination whose bank cannot receive FedNow is rejected at account creation with problem type `https://docs.dakota.xyz/api-reference/errors#fednow-destination-unreachable` — route that destination over `ach` instead. `swift` is the international USD wire rail: gated on the customer's `international_wire` capability, USD only, payouts target `fiat_iban` destinations, and deposit instructions carry the BIC and the beneficiary address. Intermediary banks may deduct fees en route, so the amount received can be lower than the amount sent. `sepa` is not currently offered.
+	// Rail Type of payment rail capability supported. For onramp accounts, `us_bank_account` indicates the account accepts ACH, Wire (Fedwire), and instant payment deposits interchangeably. `instant_payment` is the US-domestic USD rail that settles in seconds, at any hour, for payouts and deposits. A payout is capped at $250,000 by default, and the cap can be raised to at most $500,000. A payout destination whose bank cannot receive instant payments is rejected at account creation with problem type `https://docs.dakota.xyz/api-reference/errors#instant-payment-destination-unreachable` — route that destination over `ach` instead. `swift` is the international USD wire rail: gated on the customer's `international_wire` capability, USD only, payouts target `fiat_iban` destinations, and deposit instructions carry the BIC and the beneficiary address. Intermediary banks may deduct fees en route, so the amount received can be lower than the amount sent. `sepa` is not currently offered.
 	Rail *PaymentCapability `json:"rail,omitempty"`
 
 	// SourceAsset Asset sent into the account.
@@ -3715,9 +3715,9 @@ type ClientPricingConfig struct {
 	// EffectiveFrom When this pricing takes effect
 	EffectiveFrom time.Time `json:"effectiveFrom"`
 
-	// FednowFeeCents Per-FedNow transaction fee in USD cents. Null when unset, in which
-	// case the client's ACH fee applies.
-	FednowFeeCents *int `json:"fednowFeeCents"`
+	// InstantPaymentFeeCents Per-instant-payment transaction fee in USD cents. Null when unset,
+	// in which case the client's ACH fee applies.
+	InstantPaymentFeeCents *int `json:"instantPaymentFeeCents"`
 
 	// KybFeeCents Per-business-application-submission compliance fee in USD cents.
 	KybFeeCents int `json:"kybFeeCents"`
@@ -6000,7 +6000,7 @@ type OneOffTransaction struct {
 	// DestinationId KSUID is a 27-character globally unique ID that combines a timestamp with a random component. Used for all entity identifiers in the Dakota platform.
 	DestinationId KSUID `json:"destination_id"`
 
-	// DestinationPaymentRail Type of payment rail capability supported. For onramp accounts, `us_bank_account` indicates the account accepts ACH, Wire (Fedwire), and FedNow deposits interchangeably. `fednow` is the FedNow instant US-domestic USD rail for payouts and deposits — $500k per-transaction cap on payouts; a payout destination whose bank cannot receive FedNow is rejected at account creation with problem type `https://docs.dakota.xyz/api-reference/errors#fednow-destination-unreachable` — route that destination over `ach` instead. `swift` is the international USD wire rail: gated on the customer's `international_wire` capability, USD only, payouts target `fiat_iban` destinations, and deposit instructions carry the BIC and the beneficiary address. Intermediary banks may deduct fees en route, so the amount received can be lower than the amount sent. `sepa` is not currently offered.
+	// DestinationPaymentRail Type of payment rail capability supported. For onramp accounts, `us_bank_account` indicates the account accepts ACH, Wire (Fedwire), and instant payment deposits interchangeably. `instant_payment` is the US-domestic USD rail that settles in seconds, at any hour, for payouts and deposits. A payout is capped at $250,000 by default, and the cap can be raised to at most $500,000. A payout destination whose bank cannot receive instant payments is rejected at account creation with problem type `https://docs.dakota.xyz/api-reference/errors#instant-payment-destination-unreachable` — route that destination over `ach` instead. `swift` is the international USD wire rail: gated on the customer's `international_wire` capability, USD only, payouts target `fiat_iban` destinations, and deposit instructions carry the BIC and the beneficiary address. Intermediary banks may deduct fees en route, so the amount received can be lower than the amount sent. `sepa` is not currently offered.
 	DestinationPaymentRail *PaymentCapability `json:"destination_payment_rail,omitempty"`
 
 	// DestinationRoutingNumber ABA routing number for US bank accounts
@@ -6098,7 +6098,7 @@ type OneOffTransactionRequest struct {
 	// DestinationNetworkId Identifier for a blockchain network
 	DestinationNetworkId *NetworkId `json:"destination_network_id,omitempty"`
 
-	// DestinationPaymentRail Type of payment rail capability supported. For onramp accounts, `us_bank_account` indicates the account accepts ACH, Wire (Fedwire), and FedNow deposits interchangeably. `fednow` is the FedNow instant US-domestic USD rail for payouts and deposits — $500k per-transaction cap on payouts; a payout destination whose bank cannot receive FedNow is rejected at account creation with problem type `https://docs.dakota.xyz/api-reference/errors#fednow-destination-unreachable` — route that destination over `ach` instead. `swift` is the international USD wire rail: gated on the customer's `international_wire` capability, USD only, payouts target `fiat_iban` destinations, and deposit instructions carry the BIC and the beneficiary address. Intermediary banks may deduct fees en route, so the amount received can be lower than the amount sent. `sepa` is not currently offered.
+	// DestinationPaymentRail Type of payment rail capability supported. For onramp accounts, `us_bank_account` indicates the account accepts ACH, Wire (Fedwire), and instant payment deposits interchangeably. `instant_payment` is the US-domestic USD rail that settles in seconds, at any hour, for payouts and deposits. A payout is capped at $250,000 by default, and the cap can be raised to at most $500,000. A payout destination whose bank cannot receive instant payments is rejected at account creation with problem type `https://docs.dakota.xyz/api-reference/errors#instant-payment-destination-unreachable` — route that destination over `ach` instead. `swift` is the international USD wire rail: gated on the customer's `international_wire` capability, USD only, payouts target `fiat_iban` destinations, and deposit instructions carry the BIC and the beneficiary address. Intermediary banks may deduct fees en route, so the amount received can be lower than the amount sent. `sepa` is not currently offered.
 	DestinationPaymentRail *PaymentCapability `json:"destination_payment_rail,omitempty"`
 
 	// DeveloperFeeBps Developer fee for this transaction in basis points (1 bp = 0.01%). Omitted means no developer fee.
@@ -6273,7 +6273,7 @@ type PaymentAgentSignerGroupRef struct {
 	SignerGroupId string `json:"signer_group_id"`
 }
 
-// PaymentCapability Type of payment rail capability supported. For onramp accounts, `us_bank_account` indicates the account accepts ACH, Wire (Fedwire), and FedNow deposits interchangeably. `fednow` is the FedNow instant US-domestic USD rail for payouts and deposits — $500k per-transaction cap on payouts; a payout destination whose bank cannot receive FedNow is rejected at account creation with problem type `https://docs.dakota.xyz/api-reference/errors#fednow-destination-unreachable` — route that destination over `ach` instead. `swift` is the international USD wire rail: gated on the customer's `international_wire` capability, USD only, payouts target `fiat_iban` destinations, and deposit instructions carry the BIC and the beneficiary address. Intermediary banks may deduct fees en route, so the amount received can be lower than the amount sent. `sepa` is not currently offered.
+// PaymentCapability Type of payment rail capability supported. For onramp accounts, `us_bank_account` indicates the account accepts ACH, Wire (Fedwire), and instant payment deposits interchangeably. `instant_payment` is the US-domestic USD rail that settles in seconds, at any hour, for payouts and deposits. A payout is capped at $250,000 by default, and the cap can be raised to at most $500,000. A payout destination whose bank cannot receive instant payments is rejected at account creation with problem type `https://docs.dakota.xyz/api-reference/errors#instant-payment-destination-unreachable` — route that destination over `ach` instead. `swift` is the international USD wire rail: gated on the customer's `international_wire` capability, USD only, payouts target `fiat_iban` destinations, and deposit instructions carry the BIC and the beneficiary address. Intermediary banks may deduct fees en route, so the amount received can be lower than the amount sent. `sepa` is not currently offered.
 type PaymentCapability string
 
 // PersonName Full name of a person
